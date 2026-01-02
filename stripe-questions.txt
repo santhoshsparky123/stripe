@@ -1,0 +1,289 @@
+1.) minimum penalty for the shop
+class Solution:
+    def bestClosingTime(self, customers: str) -> int:
+        ans = len(customers)
+
+        
+        n = customers.count('N')
+
+        y = 0
+        mini = n
+
+        for i in range(len(customers)-1,-1,-1):
+            if customers[i]=='N':
+                n-=1
+            else:
+                y+=1
+            
+            if n+y<mini:
+                mini = n+y
+                ans = i
+            elif n+y==mini:
+                ans = i
+        
+        return ans
+
+2.) evaluate division
+class Solution:
+    def calcEquation(self, equations: List[List[str]], values: List[float], queries: List[List[str]]) -> List[float]:
+        def solve(node,des):
+            vis[node] = 1
+            if node in graph:
+                for nei,wei in graph[node]:
+                    if nei not in vis:
+                        if nei==des:
+                            return wei
+                        
+                        ans = 1
+                        t = solve(nei,des)
+                        if(t):
+                            t*=wei
+                            return t
+            
+            return None
+
+        graph = defaultdict(list)
+
+        for i in range(len(equations)):
+            graph[equations[i][0]].append([equations[i][1],values[i]])
+            graph[equations[i][1]].append([equations[i][0],1/values[i]])
+        
+        ans = []
+        for i,j in queries:
+            if i==j:
+                if i in graph:
+                    ans.append(1)
+                else:
+                    ans.append(-1)
+                continue
+
+            vis = {}
+            t = solve(i,j)
+            if t:
+                ans.append(t)
+            else:
+                ans.append(-1)
+        
+        return ans
+        
+
+3.) cheapest flight in k stops
+
+class Solution:
+    def findCheapestPrice(self, n: int, flights: List[List[int]], src: int, dst: int, k: int) -> int:
+    
+        graph = defaultdict(list)
+        for i,j,w in flights:
+            graph[i].append([j,w])
+
+        dist = [[float('inf')]*(k+2) for i in range(n)]
+        
+        h = [(0,src,0)]
+        dist[src][0] = 0
+
+        while h:
+            d,node,steps = heapq.heappop(h)
+
+            if node==dst:
+                return d
+            if dist[node][steps]<d:
+                continue
+            if steps==k+1:
+                continue
+
+            for nei,wei in graph[node]:
+                if d+wei<dist[nei][steps+1]:
+                    dist[nei][steps+1] = wei+d
+                    heapq.heappush(h,(wei+d,nei,steps+1))
+        
+        return -1
+
+
+
+4.) optimal account balancing
+class Solution:
+    def minTransfers(self, transactions):
+        from collections import defaultdict
+
+        balance = defaultdict(int)
+
+        # Step 1: compute net balance
+        for u, v, w in transactions:
+            balance[u] -= w
+            balance[v] += w
+
+        debts = [b for b in balance.values() if b != 0]
+
+        # Step 2: DFS to settle debts
+        def dfs(start):
+            while start < len(debts) and debts[start] == 0:
+                start += 1
+            if start == len(debts):
+                return 0
+
+            res = float('inf')
+            for i in range(start + 1, len(debts)):
+                if debts[start] * debts[i] < 0:
+                    debts[i] += debts[start]
+                    res = min(res, 1 + dfs(start + 1))
+                    debts[i] -= debts[start]  # backtrack
+            return res
+
+        return dfs(0)
+
+5.) brace expansion I 
+def invalid(s):
+    stack = []
+    
+    for i in s:
+        if i=='{':
+            stack.append(i)
+        elif i==',':
+            if stack:
+                stack.append(',')
+        elif i=='}':
+            count = 0
+            while len(stack)>=0 and stack[-1]!='{':
+                stack.pop()
+                count+=1
+            
+            if count==0 or len(stack)==0:
+                return False
+
+            stack.pop()
+    
+    return len(stack)==0
+    
+def solve(s):
+    if not invalid(s):
+        return s
+    
+    st_array = []
+    arr = []
+    i = 0
+    
+    temp = ""
+    while i<len(s):
+        if s[i]=='{':
+            if len(temp)>0:
+                st_array.append(temp)
+            st_array.append(None)
+            temp = ""
+            i+=1
+            st = ""
+            
+            li = []
+            while i<len(s) and s[i]!='}':
+                if s[i]==',':
+                    li.append(st)
+                    st = ""
+                else:
+                    st+=s[i]
+                i+=1
+            li.append(st)
+            arr.append(li)
+            
+        else:
+            temp+=s[i]
+    
+        i+=1
+    st_array.append(temp)
+    
+    for i in range(len(arr)):
+        arr[i].sort()
+    ans = []
+  
+    def recur(ind,ind2):
+        if ind==len(st_array):
+            ans.append("".join(st_array))
+            return
+        
+        if st_array[ind]==None:
+            for j in range(len(arr[ind2])):
+                st_array[ind] = arr[ind2][j]
+                recur(ind+1,ind2+1)
+                st_array[ind] = None
+        else:
+            recur(ind+1,ind2)
+                
+    recur(0,0)
+    
+    return ans
+    
+for _ in range(int(input())):
+    s = input().strip()
+    
+    print(solve(s))  
+
+6.) brace expansion ii
+
+class Solution:
+    def braceExpansionII(self, expression: str) -> List[str]:
+        queue = deque([expression])
+        ans = []
+
+        vis = set()
+        while queue:
+            st = queue.popleft()
+            left = -1
+            right = 0
+
+            while right<len(st) and st[right]!='}':
+                if st[right]=='{':
+                    left = right
+                right+=1
+            
+            if left==-1:
+                ans.append(st)
+                continue
+
+            dummy = st[left+1:right].split(',')
+            
+            for j in dummy:
+                s = st[:left] + j + st[right+1:]
+                if s not in vis:
+                    vis.add(s)
+                    queue.append(s)
+            
+        ans.sort()
+        return ans
+            
+7.) parallel courses iii
+
+class Solution:
+    def minimumTime(self, n: int, relations: List[List[int]], time: List[int]) -> int:
+        graph = defaultdict(list)
+
+        indegree = [0]*(n+1)
+        for i,j in relations:
+            graph[i].append(j)
+            indegree[j]+=1
+        
+        temp = [0]*n
+        queue = deque([])
+        ans = 1
+        for i in range(1,n+1):
+            if(indegree[i]==0):
+                queue.append(i)
+                temp[i-1] = time[i-1]
+                ans = max(ans,temp[i-1])
+
+        while queue:
+            node = queue.popleft()
+            
+            for nei in graph[node]:
+                indegree[nei]-=1
+                if(indegree[nei]==0):
+                    queue.append(nei)
+                temp[nei-1] = max(temp[nei-1],time[nei-1]+temp[node-1])
+                ans = max(ans,temp[nei-1])
+        return ans
+
+
+
+  
+
+            
+
+
+     
